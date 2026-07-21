@@ -1,24 +1,24 @@
-# 🏀 NBA Matchup Predictor
+# 🏀 NBA Matchup Predictor & Analytics Pipeline
 
-An automated machine learning pipeline that predicts win probabilities for NBA matchups. The model uses rolling 5-game team performance metrics, back-to-back rest indicators, and a dynamic top-8 rotation efficiency metric adjusted for real-time player injury reports scraped from ESPN.
-
----
-
-## 🛠️ Features
-- **Dynamic Season Handling:** Automatically determines the active NBA season string based on the current calendar year and month.
-- **Rolling Team Metrics:** Computes 5-game rolling averages for Points (`PTS`), Field Goal Percentage (`FG_PCT`), and Turnovers (`TOV`).
-- **Live Injury Scraping:** Scrapes live injury status reports (e.g., ESPN) to remove unavailable players from team availability metrics in real time.
-- **Rotation Efficiency Metric:** Evaluates active top-8 rotation impact using minutes-weighted player efficiency ratings.
-- **Automated Matchup & Schedule Lookups:** Leverages `nba_api` to automatically fetch upcoming scheduled games for any team.
+An automated machine learning pipeline that fetches multi-season NBA game logs, player performance metrics, and live injury reports to predict game outcomes and evaluate team rotations.
 
 ---
 
 ## 📂 Project Structure
 
-```text
-├── prepare_matchup_data.py  # Fetches league game logs & generates feature datasets
-├── train_league_model.py    # Trains the Logistic Regression model & saves nba_model.pkl
-├── predict_any_game.py      # Interactive CLI for custom or scheduled game predictions
-├── get_player_impact.py     # Helper script for calculating player-level stats
-├── .gitignore               # Ignores environment files, binaries, and local CSVs
-└── README.md                # Project documentation
+* **`update_pipeline.py`** – Master orchestration script that refreshes player stats, game logs, feature engineering, and model weights in one go.
+* **`get_league_data.py`** – Fetches multi-season league-wide game logs from the NBA API.
+* **`get_player_impact.py`** – Pulls active player statistics (PTS, REB, AST, EFF) and updates roster mappings.
+* **`prepare_matchup_data.py`** – Computes rolling 5-game advanced team metrics (eFG%, turnovers, plus-minus) and merges home/away matchups.
+* **`train_league_model.py`** – Trains the logistic regression classifier on historical matchups and saves the model.
+* **`predict_any_game.py`** – Scrapes live ESPN injury reports, calculates active top-8 rotation efficiencies, and outputs win probabilities for upcoming or custom matchups.
+* **`team_roster_viewer.py`** – CLI utility to inspect any team's full roster, seasonal per-game stats (PTS, REB, AST), and live injury status.
+
+---
+
+## ⚡ Quick Start & Automation
+
+Instead of running scripts individually, update your entire data and model stack using the pipeline runner:
+
+```bash
+python3 update_pipeline.py
