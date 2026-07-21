@@ -35,7 +35,7 @@ def fetch_live_out_players():
     return out_players
 
 def calculate_team_rolling_stats(team_abbr, game_logs):
-    """Calculates 5-game rolling stats and back-to-back flags from local game logs."""
+    """Calculates 5-game rolling advanced/traditional metrics and back-to-back flags from local game logs."""
     team_games = game_logs[game_logs['TEAM_ABBREVIATION'] == team_abbr].copy()
     
     if team_games.empty or len(team_games) < 3:
@@ -45,11 +45,16 @@ def calculate_team_rolling_stats(team_abbr, game_logs):
     team_games['GAME_DATE'] = pd.to_datetime(team_games['GAME_DATE'])
     team_games = team_games.sort_values('GAME_DATE', ascending=True).reset_index(drop=True)
 
+    # Compute Effective Field Goal Percentage locally if not already present
+    if 'EFG_PCT' not in team_games.columns:
+        team_games['EFG_PCT'] = (team_games['FGM'] + 0.5 * team_games['FG3M']) / team_games['FGA']
+
     last_5 = team_games.tail(5)
 
     pts = last_5['PTS'].mean()
-    fg_pct = last_5['FG_PCT'].mean()
+    efg_pct = last_5['EFG_PCT'].mean()
     tov = last_5['TOV'].mean()
+    plus_minus = last_5['PLUS_MINUS'].mean()
 
     last_game_date = last_5['GAME_DATE'].iloc[-1]
     today = pd.Timestamp.now().floor('D')
@@ -57,8 +62,9 @@ def calculate_team_rolling_stats(team_abbr, game_logs):
 
     return {
         'pts': pts,
-        'fg_pct': fg_pct,
+        'efg_pct': efg_pct,
         'tov': tov,
+        'plus_minus': plus_minus,
         'b2b': is_b2b
     }
 
@@ -134,7 +140,7 @@ def predict_game():
     player_df = pd.read_csv('player_efficiency.csv')
     
     print("==========================================")
-    print("     NBA AUTOMATED MATCHUP PREDICTOR      ")
+    print("    NBA AUTOMATED MATCHUP PREDICTOR      ")
     print("==========================================")
     print("Select Mode:")
     print("  [1] Custom Matchup (Enter Home & Away)")
@@ -168,17 +174,20 @@ def predict_game():
     home_eff = get_active_rotation_score(home_team, player_df, out_players)
     away_eff = get_active_rotation_score(away_team, player_df, out_players)
 
+    # Advanced Feature Differentials matching the training schema
     diff_pts = home_stats['pts'] - away_stats['pts']
-    diff_fg = home_stats['fg_pct'] - away_stats['fg_pct']
+    diff_efg = home_stats['efg_pct'] - away_stats['efg_pct']
     diff_tov = home_stats['tov'] - away_stats['tov']
+    diff_plus_minus = home_stats['plus_minus'] - away_stats['plus_minus']
     diff_rotation_eff = home_eff - away_eff
 
     input_data = pd.DataFrame([{
         'HOME_B2B': home_stats['b2b'],
         'AWAY_B2B': away_stats['b2b'],
         'DIFF_PTS_ROLL5': diff_pts,
-        'DIFF_FG_PCT_ROLL5': diff_fg,
+        'DIFF_EFG_PCT_ROLL5': diff_efg,
         'DIFF_TOV_ROLL5': diff_tov,
+        'DIFF_PLUS_MINUS_ROLL5': diff_plus_minus,
         'DIFF_ROTATION_EFF': diff_rotation_eff
     }])
 
@@ -187,6 +196,7 @@ def predict_game():
     print("\n------------------------------------------")
     print(f"📊 AUTOMATED MATCHUP SUMMARY")
     print(f"   {home_team} Last 5 Avg PTS: {home_stats['pts']:.1f} | {away_team}: {away_stats['pts']:.1f}")
+    print(f"   {home_team} eFG% Roll5: {home_stats['efg_pct']:.3f} | {away_team}: {away_stats['efg_pct']:.3f}")
     print(f"   {home_team} Active Rotation EFF: {home_eff:.2f} | {away_team}: {away_eff:.2f}")
     print("------------------------------------------")
     print(f"🔥 Predicted Win Probability for {home_team}: {win_prob * 100:.1f}%")

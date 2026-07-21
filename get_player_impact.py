@@ -11,7 +11,6 @@ def fetch_player_efficiency():
     ).get_data_frames()[0]
 
     # Calculate Game Efficiency Rating (EFF)
-    # EFF = (PTS + REB + AST + STL + BLK) - ((FGA - FGM) + (FTA - FTM) + TOV)
     stats['EFF'] = (
         stats['PTS'] + stats['REB'] + stats['AST'] + 
         stats['STL'] + stats['BLK'] - stats['TOV'] - 
@@ -19,12 +18,12 @@ def fetch_player_efficiency():
         (stats['FTA'] - stats['FTM'])
     )
 
-    # Clean and filter key columns
-    df = stats[['PLAYER_ID', 'PLAYER_NAME', 'TEAM_ABBREVIATION', 'MIN', 'EFF', 'PTS']].copy()
+    # Clean and filter key columns (including REB and AST)
+    df = stats[['PLAYER_ID', 'PLAYER_NAME', 'TEAM_ABBREVIATION', 'MIN', 'EFF', 'PTS', 'REB', 'AST']].copy()
     
-    # Save locally to avoid hitting the API repeatedly
+    # Save locally to update player_efficiency.csv with full stats
     df.to_csv('player_efficiency.csv', index=False)
-    print("✅ Successfully created 'player_efficiency.csv'!")
+    print("✅ Successfully updated 'player_efficiency.csv' with full stats (PTS, REB, AST)!")
     return df
 
 if __name__ == "__main__":

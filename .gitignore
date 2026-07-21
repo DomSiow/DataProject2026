@@ -1,1 +1,4 @@
-*.csv
+league_game_logs.csv
+player_efficiency.csv
+league_matchup_features.csv
+nba_model.pkl
